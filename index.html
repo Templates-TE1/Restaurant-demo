@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Le Savoureux - Restaurant & Maquis à Dakar</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+        }
+
+        /* Edit Mode Styles - Identical to salon template */
+        .edit-mode-panel {
+            position: fixed;
+            top: 0;
+            right: -400px;
+            width: 400px;
+            height: 100vh;
+            background: white;
+            box-shadow: -5px 0 25px rgba(0,0,0,0.3);
+            z-index: 10000;
+            transition: right 0.3s;
+            overflow-y: auto;
+            padding: 2rem;
+        }
+
+        .edit-mode-panel.active {
+            right: 0;
+        }
+
+        .edit-toggle-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, #f09433 0%, #dc2743 100%);
+            color: white;
+            border: none;
+            padding: 1rem 1.5rem;
+            border-radius: 50px;
+            cursor: pointer;
+            z-index: 9999;
+            font-weight: bold;
+            box-shadow: 0 5px 20px rgba(240, 148, 51, 0.4);
+        }
+
+        .edit-section {
+            margin-bottom: 2rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid #eee;
+        }
+
+        .edit-section h3 {
+            color: #dc2743;
+            margin-bottom: 1rem;
+            font-size: 1.2rem;
+        }
+
+        .edit-field {
+            margin-bottom: 1rem;
+        }
+
+        .edit-field label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #555;
+            font-size: 0.9rem;
+        }
+
+        .edit-field input,
+        .edit-field textarea {
+            width: 100%;
+            padding: 0.7rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-family: inherit;
+        }
+
+        .edit-field input:focus,
+        .edit-field textarea:focus {
+            outline: none;
+            border-color: #dc2743;
+        }
+
+        .edit-field textarea {
+            min-height: 60px;
+            resize: vertical;
+        }
+
+        .save-btn {
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            width: 100%;
+            font-weight: bold;
+            font-size: 1.1rem;
+            margin-top: 1rem;
+        }
+
+        .export-btn {
+            background: #dc2743;
+            color: white;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 50px;
+            cursor: pointer;
+            width: 100%;
+            font-weight: bold;
+            margin-top: 0.5rem;
+        }
+
+        .close-panel {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: #ef4444;
+            color: white;
+            border: none;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2rem;
+        }
+
+        .password-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 10001;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .password-overlay.active {
+            display: flex;
+        }
+
+        .password-box {
+            background: white;
+            padding: 3rem;
+            border-radius: 15px;
+            text-align: center;
+            max-width: 400px;
+        }
+
+        .password-box h2 {
+            margin-bottom: 1.5rem;
+            color: #dc2743;
+        }
+
+        .password-box input {
+            width: 100%;
+            padding: 1rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .password-box button {
+            background: #dc2743;
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            width: 100%;
+        }
+
+        .error-message {
+            color: #ef4444;
+            margin-top: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        /* Header */
+        header {
+            background: linear-gradient(135deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+            color: white;
+            padding: 1rem 0;
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        .logo {
+            font-size: 1.8rem;
+            font-weight: bold;
+        }
+
+        .nav-links {
+            display: flex;
+            list-style: none;
+            gap: 2rem;
+        }
+
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            transition: opacity 0.3s;
+        }
+
+        .nav-links a:hover {
+            opacity: 0.8;
+        }
+
+        .menu-toggle {
+            display: none;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        /* Hero Section */
+        .hero {
+            margin-top: 70px;
+            background: linear-gradient(rgba(240, 148, 51, 0.9), rgba(220, 39, 67, 0.9)), 
+                        url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600"><rect fill="%23f09433" width="1200" height="600"/></svg>');
+            background-size: cover;
+            background-position: center;
+            color: white;
+            padding: 8rem 2rem;
+            text-align: center;
+        }
+
+        .hero h1 {
+            font-size: 3.5rem;
+            margin-bottom: 1rem;
+            animation: fadeInUp 1s;
+        }
+
+        .hero p {
+            font-size: 1.4rem;
+            margin-bottom: 2rem;
+            animation: fadeInUp 1s 0.2s backwards;
+        }
+
+        .btn {
+            padding: 1rem 2.5rem;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            transition: transform 0.3s;
+            font-weight: bold;
+        }
+
+        .btn-primary {
+            background: white;
+            color: #dc2743;
+        }
+
+        /* Menu Section */
+        .menu {
+            padding: 5rem 2rem;
+            background: #f8f9fa;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .section-title {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 3rem;
+            color: #dc2743;
+        }
+
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .menu-item {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .item-name {
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: #333;
+        }
+
+        .item-price {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #dc2743;
+            white-space: nowrap;
+            margin-left: 1rem;
+        }
+
+        /* Contact Section */
+        .contact {
+            padding: 5rem 2rem;
+            background: white;
+        }
+
+        .contact-content {
+            max-width: 900px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        .contact-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+            margin: 3rem 0;
+        }
+
+        .contact-item {
+            background: #f8f9fa;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .contact-item h3 {
+            color: #dc2743;
+            margin-bottom: 1rem;
+            font-size: 1.5rem;
+        }
+
+        .whatsapp-btn {
+            background: #25D366;
+            color: white;
+            padding: 1.5rem 3rem;
+            border-radius: 50px;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-top: 2rem;
+            transition: transform 0.3s;
+        }
+
+        .whatsapp-btn:hover {
+            transform: translateY(-3px);
+        }
+
+        footer {
+            background: #2d3748;
+            color: white;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .edit-mode-panel {
+                width: 100%;
+                right: -100%;
+            }
+
+            .nav-links {
+                display: none;
+                position: absolute;
+                top: 100%;
+                left: 0;
+                right: 0;
+                background: #dc2743;
+                flex-direction: column;
+                padding: 1rem;
+                gap: 1rem;
+            }
+
+            .nav-links.active {
+                display: flex;
+            }
+
+            .menu-toggle {
+                display: block;
+            }
+
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Password Overlay -->
+    <div class="password-overlay" id="passwordOverlay">
+        <div class="password-box">
+            <h2>🔒 Mode Édition</h2>
+            <p style="margin-bottom: 1rem; color: #666;">Entrez le mot de passe</p>
+            <input type="password" id="passwordInput" placeholder="Mot de passe">
+            <p class="error-message" id="errorMessage" style="display: none;">Mot de passe incorrect</p>
+            <button onclick="checkPassword()">Déverrouiller</button>
+        </div>
+    </div>
+
+    <!-- Edit Panel -->
+    <div class="edit-mode-panel" id="editPanel">
+        <button class="close-panel" onclick="closeEditMode()">×</button>
+        <h2 style="color: #dc2743; margin-bottom: 2rem;">✏️ Mode Édition</h2>
+
+        <div class="edit-section">
+            <h3>🍽️ Informations Restaurant</h3>
+            <div class="edit-field">
+                <label>Nom du Restaurant</label>
+                <input type="text" id="edit-business-name" value="Le Savoureux">
+            </div>
+            <div class="edit-field">
+                <label>Slogan</label>
+                <input type="text" id="edit-hero-title" value="Savourez l'Authenticité">
+            </div>
+            <div class="edit-field">
+                <label>Description</label>
+                <input type="text" id="edit-hero-subtitle" value="Le meilleur de la cuisine sénégalaise et internationale">
+            </div>
+        </div>
+
+        <div class="edit-section">
+            <h3>🍲 Menu (6 plats principaux)</h3>
+            <div class="edit-field">
+                <label>Plat 1</label>
+                <input type="text" id="edit-plat1" value="Thieboudienne">
+            </div>
+            <div class="edit-field">
+                <label>Prix 1</label>
+                <input type="text" id="edit-prix1" value="2 500 F">
+            </div>
+            <div class="edit-field">
+                <label>Plat 2</label>
+                <input type="text" id="edit-plat2" value="Yassa Poulet">
+            </div>
+            <div class="edit-field">
+                <label>Prix 2</label>
+                <input type="text" id="edit-prix2" value="2 000 F">
+            </div>
+            <div class="edit-field">
+                <label>Plat 3</label>
+                <input type="text" id="edit-plat3" value="Mafé">
+            </div>
+            <div class="edit-field">
+                <label>Prix 3</label>
+                <input type="text" id="edit-prix3" value="2 000 F">
+            </div>
+            <div class="edit-field">
+                <label>Plat 4</label>
+                <input type="text" id="edit-plat4" value="Poulet Braisé">
+            </div>
+            <div class="edit-field">
+                <label>Prix 4</label>
+                <input type="text" id="edit-prix4" value="3 500 F">
+            </div>
+            <div class="edit-field">
+                <label>Plat 5</label>
+                <input type="text" id="edit-plat5" value="Poisson Braisé">
+            </div>
+            <div class="edit-field">
+                <label>Prix 5</label>
+                <input type="text" id="edit-prix5" value="4 000 F">
+            </div>
+            <div class="edit-field">
+                <label>Plat 6</label>
+                <input type="text" id="edit-plat6" value="Chawarma">
+            </div>
+            <div class="edit-field">
+                <label>Prix 6</label>
+                <input type="text" id="edit-prix6" value="1 500 F">
+            </div>
+        </div>
+
+        <div class="edit-section">
+            <h3>📞 Contact</h3>
+            <div class="edit-field">
+                <label>Adresse</label>
+                <textarea id="edit-address">Point E, Avenue Cheikh Anta Diop
+Dakar, Sénégal</textarea>
+            </div>
+            <div class="edit-field">
+                <label>Horaires</label>
+                <textarea id="edit-hours">Lun - Dim: 11h - 23h
+Service continu</textarea>
+            </div>
+            <div class="edit-field">
+                <label>Téléphone 1</label>
+                <input type="text" id="edit-phone1" value="+221 77 555 66 77">
+            </div>
+            <div class="edit-field">
+                <label>Téléphone 2</label>
+                <input type="text" id="edit-phone2" value="+221 70 444 33 22">
+            </div>
+            <div class="edit-field">
+                <label>WhatsApp (221775556677)</label>
+                <input type="text" id="edit-whatsapp" value="221775556677">
+            </div>
+        </div>
+
+        <button class="save-btn" onclick="applyChanges()">💾 Appliquer</button>
+        <button class="export-btn" onclick="exportHTML()">📥 Télécharger</button>
+    </div>
+
+    <button class="edit-toggle-btn" onclick="openPasswordPrompt()">✏️ Mode Édition</button>
+
+    <header>
+        <nav>
+            <div class="logo" id="logo">🍽️ Le Savoureux</div>
+            <button class="menu-toggle" onclick="toggleMenu()">☰</button>
+            <ul class="nav-links" id="navLinks">
+                <li><a href="#accueil">Accueil</a></li>
+                <li><a href="#menu">Menu</a></li>
+                <li><a href="#contact">Contact</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <section class="hero" id="accueil">
+        <h1 id="hero-title">Savourez l'Authenticité</h1>
+        <p id="hero-subtitle">Le meilleur de la cuisine sénégalaise et internationale</p>
+        <a href="#contact" class="btn btn-primary">Commander Maintenant</a>
+    </section>
+
+    <section class="menu" id="menu">
+        <div class="container">
+            <h2 class="section-title">Notre Menu</h2>
+            <div class="menu-grid">
+                <div class="menu-item">
+                    <span class="item-name" id="plat1">Thieboudienne</span>
+                    <span class="item-price" id="prix1">2 500 F</span>
+                </div>
+                <div class="menu-item">
+                    <span class="item-name" id="plat2">Yassa Poulet</span>
+                    <span class="item-price" id="prix2">2 000 F</span>
+                </div>
+                <div class="menu-item">
+                    <span class="item-name" id="plat3">Mafé</span>
+                    <span class="item-price" id="prix3">2 000 F</span>
+                </div>
+                <div class="menu-item">
+                    <span class="item-name" id="plat4">Poulet Braisé</span>
+                    <span class="item-price" id="prix4">3 500 F</span>
+                </div>
+                <div class="menu-item">
+                    <span class="item-name" id="plat5">Poisson Braisé</span>
+                    <span class="item-price" id="prix5">4 000 F</span>
+                </div>
+                <div class="menu-item">
+                    <span class="item-name" id="plat6">Chawarma</span>
+                    <span class="item-price" id="prix6">1 500 F</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="contact" id="contact">
+        <div class="container">
+            <div class="contact-content">
+                <h2 class="section-title">Contactez-Nous</h2>
+                <div class="contact-grid">
+                    <div class="contact-item">
+                        <h3>📍 Adresse</h3>
+                        <p id="contact-address">Point E, Avenue Cheikh Anta Diop<br>Dakar, Sénégal</p>
+                    </div>
+                    <div class="contact-item">
+                        <h3>⏰ Horaires</h3>
+                        <p id="contact-hours">Lun - Dim: 11h - 23h<br>Service continu</p>
+                    </div>
+                    <div class="contact-item">
+                        <h3>📞 Téléphone</h3>
+                        <p id="contact-phones">+221 77 555 66 77<br>+221 70 444 33 22</p>
+                    </div>
+                </div>
+                <a href="https://wa.me/221775556677?text=Bonjour,%20je%20voudrais%20commander" 
+                   class="whatsapp-btn" id="whatsapp-link" target="_blank">
+                   💬 Commander sur WhatsApp
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <p>&copy; 2025 <span id="footer-name">Le Savoureux</span> - Restaurant Dakar</p>
+    </footer>
+
+    <script>
+        const PASSWORD = '3a2JeanP';
+
+        function openPasswordPrompt() {
+            document.getElementById('passwordOverlay').classList.add('active');
+            document.getElementById('passwordInput').focus();
+        }
+
+        function checkPassword() {
+            const input = document.getElementById('passwordInput').value;
+            if (input === PASSWORD) {
+                document.getElementById('passwordOverlay').classList.remove('active');
+                document.getElementById('editPanel').classList.add('active');
+                document.getElementById('passwordInput').value = '';
+                document.getElementById('errorMessage').style.display = 'none';
+            } else {
+                document.getElementById('errorMessage').style.display = 'block';
+            }
+        }
+
+        document.getElementById('passwordInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') checkPassword();
+        });
+
+        function closeEditMode() {
+            document.getElementById('editPanel').classList.remove('active');
+        }
+
+        function applyChanges() {
+            const businessName = document.getElementById('edit-business-name').value;
+            document.getElementById('logo').innerHTML = `🍽️ ${businessName}`;
+            document.getElementById('footer-name').textContent = businessName;
+            document.title = `${businessName} - Restaurant & Maquis à Dakar`;
+
+            document.getElementById('hero-title').textContent = document.getElementById('edit-hero-title').value;
+            document.getElementById('hero-subtitle').textContent = document.getElementById('edit-hero-subtitle').value;
+
+            for (let i = 1; i <= 6; i++) {
+                document.getElementById(`plat${i}`).textContent = document.getElementById(`edit-plat${i}`).value;
+                document.getElementById(`prix${i}`).textContent = document.getElementById(`edit-prix${i}`).value;
+            }
+
+            document.getElementById('contact-address').innerHTML = document.getElementById('edit-address').value.replace(/\n/g, '<br>');
+            document.getElementById('contact-hours').innerHTML = document.getElementById('edit-hours').value.replace(/\n/g, '<br>');
+            
+            const phone1 = document.getElementById('edit-phone1').value;
+            const phone2 = document.getElementById('edit-phone2').value;
+            document.getElementById('contact-phones').innerHTML = `${phone1}<br>${phone2}`;
+
+            const whatsapp = document.getElementById('edit-whatsapp').value;
+            document.getElementById('whatsapp-link').href = `https://wa.me/${whatsapp}?text=Bonjour,%20je%20voudrais%20commander`;
+
+            alert('✅ Modifications appliquées !');
+        }
+
+        function exportHTML() {
+            const html = document.documentElement.outerHTML;
+            const blob = new Blob([html], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'restaurant-personnalise.html';
+            a.click();
+            URL.revokeObjectURL(url);
+            alert('📥 Site téléchargé !');
+        }
+
+        function toggleMenu() {
+            document.getElementById('navLinks').classList.toggle('active');
+        }
+
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    document.getElementById('navLinks').classList.remove('active');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
